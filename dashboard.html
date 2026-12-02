@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard - Budget Tracker</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    .chart-btn-container {
+      text-align: center;
+      margin-top: 20px;
+    }
+    .chart-btn {
+      padding: 10px 20px;
+      margin: 0 5px;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      background-color: #34495e;
+      color: white;
+      font-weight: bold;
+    }
+    .chart-btn:hover {
+      background-color: #2c3e50;
+    }
+    .chart-box {
+      width: 100%;
+      max-width: 450px;
+      margin: 30px auto 0;
+    }
+    .summary-flex {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+    .card {
+      padding: 20px;
+      min-width: 150px;
+      text-align: center;
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+    .card small {
+      display: block;
+      font-size: 11px;
+      color: gray;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="dashboard.html">Home</a> |
+    <a href="add_income.html">Income/Limit</a> |
+    <a href="add_expense.html">Add Expense</a> |
+    <a href="daily_report.html">Daily Report</a> |
+    <a href="monthly_report.html">Monthly Report</a> |
+    <a href="yearly_report.html">Annual Report</a> |
+    <a href="logout.html" style="color: #ff6b6b;">Logout</a>
+  </nav>
+
+  <div class="container">
+    <h1 id="welcomeText">Welcome!</h1>
+
+    <div class="summary-flex">
+      <div class="card" style="border-left: 5px solid #27ae60;">
+        Total Income:<br />
+        <b id="incVal">₹0.00</b>
+      </div>
+      <div class="card" style="border-left: 5px solid #f1c40f;">
+        Monthly Limit:<br />
+        <b id="limitVal">₹0.00</b>
+      </div>
+      <div class="card" style="border-left: 5px solid #e74c3c;">
+        Total Expense:<br />
+        <b id="expVal">₹0.00</b>
+      </div>
+      <div class="card" style="border-left: 5px solid #9b59b6;">
+        Savings:<br />
+        <b id="savVal">₹0.00</b>
+        <small>(Income - Limit - Withdraw)</small>
+      </div>
+      <div class="card" style="border-left: 5px solid #3498db;">
+        Balance:<br />
+        <b id="balVal">₹0.00</b>
+        <small>(Limit - Expense)</small>
+      </div>
+    </div>
+
+    <div class="chart-btn-container">
+      <button type="button" class="chart-btn" onclick="changeChart('pie')">Pie Chart View</button>
+      <button type="button" class="chart-btn" onclick="changeChart('bar')">Bar Chart View</button>
+    </div>
+
+    <div class="chart-box">
+      <canvas id="myChart"></canvas>
+    </div>
+  </div>
+
+  <script>
+    const currentUser = JSON.parse(localStorage.getItem("bt_current_user") || "null");
+    if (!currentUser) {
+      window.location.href = "login.html";
+    }
+
+    document.getElementById("welcomeText").textContent = "Welcome, " + currentUser.name + "!";
+
+    const dataKey = "bt_data_" + currentUser.email;
+    const d = JSON.parse(
+      localStorage.getItem(dataKey) ||
+        '{"income":0,"limit":0,"expense":0,"withdraw":0,"transactions":[],"expenses":[]}'
+    );
+
+    const totalInc = Number(d.income) || 0;
+    const monthlyLimit = Number(d.limit) || 0;
+    const totalExp = Number(d.expense) || 0;
+    const totalWithdraw = Number(d.withdraw) || 0;
+
+    const savings = totalInc - monthlyLimit - totalWithdraw;
+    const balance = monthlyLimit - totalExp;
+
+    function formatINR(num) {
+      return (
+        "₹" +
+        Number(num || 0).toLocaleString("en-IN", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        })
+      );
+    }
+
+    document.getElementById("incVal").textContent = formatINR(totalInc);
+    document.getElementById("limitVal").textContent = formatINR(monthlyLimit);
+    document.getElementById("expVal").textContent = formatINR(totalExp);
+    document.getElementById("savVal").textContent = formatINR(savings);
+    document.getElementById("balVal").textContent = formatINR(balance);
+
+    let myChart;
+    const ctx = document.getElementById("myChart").getContext("2d");
+
+    function renderChart(chartType) {
+      if (myChart) {
+        myChart.destroy();
+      }
+      myChart = new Chart(ctx, {
+        type: chartType,
+        data: {
+          labels: ["Income", "Limit", "Expense", "Savings", "Balance"],
+          datasets: [
+            {
+              label: "Financial Overview (₹)",
+              data: [totalInc, monthlyLimit, totalExp, savings, balance],
+              backgroundColor: ["#27ae60", "#f1c40f", "#e74c3c", "#9b59b6", "#3498db"]
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          scales: chartType === "bar" ? { y: { beginAtZero: true } } : {}
+        }
+      });
+    }
+
+    function changeChart(type) {
+      renderChart(type);
+    }
+
+    window.onload = function () {
+      renderChart("pie");
+    };
+  </script>
+</body>
+</html>

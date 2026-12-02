@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Logout - Budget Tracker</title>
+  <link rel="stylesheet" href="style.css" />
+  <meta http-equiv="refresh" content="3;url=login.html" />
+  <style>
+    .logout-box {
+      margin-top: 150px;
+      padding: 40px;
+      background: #fff;
+      border-radius: 15px;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+      display: inline-block;
+    }
+    .tick-mark {
+      font-size: 50px;
+      color: #27ae60;
+    }
+  </style>
+</head>
+<body style="text-align: center; background: #f4f7f6;">
+  <div class="logout-box">
+    <div class="tick-mark">✔</div>
+    <h2>Logged Out Successfully!</h2>
+    <p>You will be redirected to the Login page in 3 seconds...</p>
+    <br />
+    <a
+      href="login.html"
+      style="color: #3498db; text-decoration: none; font-weight: bold;"
+    >
+      Click here to Login now
+    </a>
+  </div>
+
+  <script>
+    localStorage.removeItem("bt_current_user");
+    setTimeout(function () {
+      window.location.href = "login.html";
+    }, 3000);
+  </script>
+</body>
+</html>

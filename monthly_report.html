@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monthly Report - Budget Tracker</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    h1 {
+      color: #1b1663;
+      text-align: center;
+      margin-top: 30px;
+    }
+    .filter-section {
+      text-align: center;
+      margin: 20px auto;
+      padding: 25px;
+      background: #f8f9fa;
+      border-radius: 12px;
+      max-width: 600px;
+    }
+    .filter-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 15px;
+    }
+    .filter-row label {
+      width: 150px;
+      text-align: right;
+      margin-right: 15px;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+    .filter-row select {
+      width: 250px;
+      padding: 10px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+      font-size: 16px;
+    }
+    .view-btn {
+      padding: 10px 30px;
+      background: #2ecc71;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    .month-card {
+      background: #ffffff;
+      padding: 20px;
+      border-radius: 12px;
+      margin: 25px auto 0;
+      max-width: 650px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin-top: 15px;
+      text-align: center;
+    }
+    th {
+      background: #34495e;
+      color: white;
+      padding: 12px;
+    }
+    td {
+      padding: 12px;
+      border: 1px solid #ddd;
+      font-weight: bold;
+      text-align: center;
+    }
+    .income-text {
+      color: #27ae60;
+    }
+    .expense-text {
+      color: #e74c3c;
+    }
+    .savings-text {
+      color: #2980b9;
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="dashboard.html">Home</a> |
+    <a href="daily_report.html">Daily Report</a>
+  </nav>
+
+  <div class="container" style="text-align: center;">
+    <h1>Monthly Financial Summary</h1>
+
+    <div class="filter-section">
+      <form id="monthFilterForm">
+        <div class="filter-row">
+          <label for="monthFilter">Select Month:</label>
+          <select id="monthFilter">
+            <option value="">-- Select Month --</option>
+          </select>
+        </div>
+
+        <div class="filter-row">
+          <label for="yearFilter">Year:</label>
+          <select id="yearFilter"></select>
+        </div>
+
+        <button type="submit" class="view-btn">View Report</button>
+      </form>
+    </div>
+
+    <div id="reportOutput">
+      <p style="margin-top: 30px; color: #7f8c8d; font-style: italic;">
+        Select a month and year above to see the report.
+      </p>
+    </div>
+
+    <br />
+    <button
+      type="button"
+      onclick="window.location.href='dashboard.html'"
+      style="background: #34495e;"
+    >
+      Back to Dashboard
+    </button>
+  </div>
+
+  <script>
+    const currentUser = JSON.parse(localStorage.getItem("bt_current_user") || "null");
+    if (!currentUser) {
+      window.location.href = "login.html";
+    }
+
+    const monthsArray = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
+    ];
+
+    const monthSelect = document.getElementById("monthFilter");
+    const yearSelect = document.getElementById("yearFilter");
+    const nowYear = new Date().getFullYear();
+
+    monthsArray.forEach((m) => {
+      const opt = document.createElement("option");
+      opt.value = m;
+      opt.textContent = m;
+      monthSelect.appendChild(opt);
+    });
+
+    for (let y = nowYear; y >= nowYear - 5; y--) {
+      const opt = document.createElement("option");
+      opt.value = y;
+      opt.textContent = y;
+      if (y === nowYear) opt.selected = true;
+      yearSelect.appendChild(opt);
+    }
+
+    const dataKey = "bt_data_" + currentUser.email;
+    const userData = JSON.parse(
+      localStorage.getItem(dataKey) ||
+        '{"income":0,"limit":0,"expense":0,"withdraw":0,"transactions":[],"expenses":[]}'
+    );
+
+    function formatINR(num) {
+      return (
+        "₹" +
+        Number(num || 0).toLocaleString("en-IN", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        })
+      );
+    }
+
+    function getMonthYearLabel(dateStr) {
+      if (!dateStr) return "";
+      const dt = new Date(dateStr + "T00:00:00");
+      if (isNaN(dt.getTime())) return "";
+      return `${monthsArray[dt.getMonth()]} ${dt.getFullYear()}`;
+    }
+
+    document.getElementById("monthFilterForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const selectedMonth = monthSelect.value;
+      const selectedYear = yearSelect.value;
+      const outputDiv = document.getElementById("reportOutput");
+
+      if (!selectedMonth) {
+        outputDiv.innerHTML = `<p style="margin-top: 30px; color: #7f8c8d; font-style: italic;">Select a month and year above to see the report.</p>`;
+        return;
+      }
+
+      const filterLabel = `${selectedMonth} ${selectedYear}`;
+      let mIncome = 0;
+      let mExpense = 0;
+
+      (userData.transactions || []).forEach((t) => {
+        if (getMonthYearLabel(t.date) === filterLabel && t.type !== "Withdraw") {
+          mIncome += Math.abs(Number(t.amount) || 0);
+        }
+      });
+
+      (userData.expenses || []).forEach((exp) => {
+        if (getMonthYearLabel(exp.date) === filterLabel) {
+          mExpense += Math.abs(Number(exp.amount) || 0);
+        }
+      });
+
+      const mSavings = mIncome - mExpense;
+      const emptyMsg =
+        mIncome === 0 && mExpense === 0
+          ? `<p style="color: #272864; margin-top: 15px;">No transactions found for this month.</p>`
+          : "";
+
+      outputDiv.innerHTML = `
+        <div class="month-card">
+          <h2 style="margin-bottom: 10px;">${filterLabel} Financial Report</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Income</th>
+                <th>Expense</th>
+                <th>Savings</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="income-text">${formatINR(mIncome)}</td>
+                <td class="expense-text">${formatINR(mExpense)}</td>
+                <td class="savings-text">${formatINR(mSavings)}</td>
+              </tr>
+            </tbody>
+          </table>
+          ${emptyMsg}
+        </div>
+      `;
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Report - Budget Tracker</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .transaction-row {
+      color: black !important;
+      font-weight: 500;
+    }
+    .total-box {
+      background: #f9f9f9;
+      padding: 20px;
+      border-radius: 10px;
+      margin-top: 20px;
+      border: 1px solid #ddd;
+      color: black;
+    }
+    .income-text {
+      color: #27ae60;
+      font-weight: bold;
+    }
+    .expense-text {
+      color: #e74c3c;
+      font-weight: bold;
+    }
+    .net-text {
+      color: #2980b9;
+      font-weight: bold;
+    }
+    h1 {
+      color: #34495e;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      text-align: center;
+      margin-top: 20px;
+      background: white;
+    }
+    th {
+      background: #34495e;
+      color: white;
+      padding: 12px;
+    }
+    td {
+      padding: 10px;
+      border: 1px solid #ddd;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="dashboard.html">Home</a> |
+    <a href="add_income.html">Income/Limit</a> |
+    <a href="add_expense.html">Add Expense</a>
+  </nav>
+
+  <div class="container">
+    <h1>Daily Transaction History</h1>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Category / Name</th>
+          <th>Amount (₹)</th>
+        </tr>
+      </thead>
+      <tbody id="txBody"></tbody>
+    </table>
+
+    <div class="total-box">
+      <p>Total Cash In: <span class="income-text" id="totalIn">₹0.00</span></p>
+      <p>Total Cash Out: <span class="expense-text" id="totalOut">₹0.00</span></p>
+      <hr />
+      <h2 style="color: black;">
+        Net Balance: <span class="net-text" id="netBalance">₹0.00</span>
+      </h2>
+    </div>
+
+    <br />
+    <button
+      type="button"
+      onclick="location.href='dashboard.html'"
+      style="padding: 10px 20px; background: #7f8c8d; color: white; border: none; border-radius: 5px; cursor: pointer;"
+    >
+      Back to Dashboard
+    </button>
+  </div>
+
+  <script>
+    const currentUser = JSON.parse(localStorage.getItem("bt_current_user") || "null");
+    if (!currentUser) {
+      window.location.href = "login.html";
+    }
+
+    const dataKey = "bt_data_" + currentUser.email;
+    const d = JSON.parse(
+      localStorage.getItem(dataKey) ||
+        '{"income":0,"limit":0,"expense":0,"withdraw":0,"transactions":[],"expenses":[]}'
+    );
+
+    function formatINR(num) {
+      return (
+        "₹" +
+        Number(num || 0).toLocaleString("en-IN", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        })
+      );
+    }
+
+    function formatDateDisplay(dateStr) {
+      if (!dateStr) return "-";
+      const dt = new Date(dateStr + "T00:00:00");
+      if (isNaN(dt.getTime())) return dateStr;
+      return dt.toLocaleDateString("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric"
+      });
+    }
+
+    const allRows = [];
+    (d.expenses || []).forEach((item) => {
+      allRows.push({
+        t_date: item.date,
+        t_name: item.category,
+        amount: Math.abs(Number(item.amount) || 0),
+        t_type: "Expense"
+      });
+    });
+    (d.transactions || []).forEach((item) => {
+      allRows.push({
+        t_date: item.date,
+        t_name: item.type,
+        amount: Math.abs(Number(item.amount) || 0),
+        t_type: "Income"
+      });
+    });
+
+    allRows.sort((a, b) => (b.t_date || "").localeCompare(a.t_date || ""));
+
+    const tbody = document.getElementById("txBody");
+    let totalIn = 0;
+    let totalOut = 0;
+
+    if (allRows.length === 0) {
+      tbody.innerHTML = `<tr class="transaction-row"><td colspan="3">No transactions recorded yet.</td></tr>`;
+    } else {
+      allRows.forEach((row) => {
+        if (row.t_type === "Income" && row.t_name !== "Withdraw") {
+          totalIn += row.amount;
+        } else {
+          totalOut += row.amount;
+        }
+        const tr = document.createElement("tr");
+        tr.className = "transaction-row";
+        tr.innerHTML = `
+          <td>${formatDateDisplay(row.t_date)}</td>
+          <td>${row.t_name}</td>
+          <td>${formatINR(row.amount)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById("totalIn").textContent = formatINR(totalIn);
+    document.getElementById("totalOut").textContent = formatINR(totalOut);
+    document.getElementById("netBalance").textContent = formatINR(totalIn - totalOut);
+  </script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Add Expense - Budget Tracker</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container" style="max-width: 800px; margin-top: 100px;">
+    <h2>Enter Expense Details (₹)</h2>
+    <form id="expenseDetailForm">
+      <input
+        type="text"
+        id="eCat"
+        placeholder="Category (Food, Rent, etc.)"
+        required
+      />
+      <input
+        type="number"
+        id="eAmt"
+        step="0.01"
+        min="0.01"
+        placeholder="Amount (₹)"
+        required
+      />
+      <input type="date" id="eDate" required />
+      <br />
+      <button type="submit">Save Expense</button>
+    </form>
+
+    <br />
+    <button
+      type="button"
+      onclick="location.href='dashboard.html'"
+      style="background: #7f8c8d;"
+    >
+      Back
+    </button>
+  </div>
+
+  <script>
+    const currentUser = JSON.parse(localStorage.getItem("bt_current_user") || "null");
+    if (!currentUser) {
+      window.location.href = "login.html";
+    }
+
+    document.getElementById("eDate").value = new Date().toISOString().split("T")[0];
+
+    const dataKey = "bt_data_" + currentUser.email;
+    function getUserData() {
+      return JSON.parse(
+        localStorage.getItem(dataKey) ||
+          '{"income":0,"limit":0,"expense":0,"withdraw":0,"transactions":[],"expenses":[]}'
+      );
+    }
+    function saveUserData(d) {
+      localStorage.setItem(dataKey, JSON.stringify(d));
+    }
+
+    document.getElementById("expenseDetailForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const category = document.getElementById("eCat").value.trim();
+      const amount = parseFloat(document.getElementById("eAmt").value);
+      const date = document.getElementById("eDate").value;
+
+      if (!category || isNaN(amount) || amount <= 0 || !date) {
+        alert("Please enter valid expense details.");
+        return;
+      }
+
+      const d = getUserData();
+      d.expense = (Number(d.expense) || 0) + amount;
+      d.expenses = d.expenses || [];
+      d.expenses.push({ category, amount, date });
+
+      saveUserData(d);
+      alert("Expense Saved");
+      window.location.href = "dashboard.html";
+    });
+  </script>
+</body>
+</html>
